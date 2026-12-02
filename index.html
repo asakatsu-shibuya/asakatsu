@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>朝活チェックイン</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;padding:20px;background:#faf6ef;color:#222}
+.card{max-width:420px;margin:0 auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 2px 14px rgba(0,0,0,.07)}
+h1{font-size:22px;margin:0 0 6px}p{line-height:1.7;font-size:15px;margin:10px 0}small{color:#777;font-size:12px;line-height:1.6}
+input{width:100%;box-sizing:border-box;font-size:16px;padding:13px;border:1px solid #ccc;border-radius:12px}
+button{width:100%;margin-top:14px;font-size:17px;padding:15px;border:0;border-radius:14px;background:#e8792b;color:#fff;font-weight:bold}
+button.gray{background:#555}
+button:disabled{opacity:.5}
+.result{margin-top:18px;padding:16px;border-radius:14px;display:none;line-height:1.7;font-size:15px}
+.ok{background:#e7f6ea}.ng{background:#fdeceb}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<!-- チェックイン -->
+<div class="card" id="checkin">
+  <h1>☀️ 朝活チェックイン</h1>
+  <p>申し込みに使ったメールアドレスを入れて、ボタンを押してください。<br><small id="deadlineNote">締め切りまでのチェックインで、全額返金されます。</small></p>
+  <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
+  <button id="btn">チェックインする</button>
+  <div class="result" id="result"></div>
+  <p><small>位置情報の確認が出たら「許可」を押してください。カフェにいるかの確認だけに使い、位置そのものは保存しません。</small></p>
+</div>
+
+<!-- キャンセル -->
+<div class="card hidden" id="cancel">
+  <h1>予約のキャンセル</h1>
+  <p id="cancelText">予約を確認しています…</p>
+  <button id="cancelBtn" class="gray hidden">キャンセルする</button>
+  <div class="result" id="cancelResult"></div>
+</div>
+
+<script>
+// Apps Script のウェブアプリのURL（…/exec）
+var API = 'https://script.google.com/macros/s/AKfycbyzxAdOhfSQ96GsCvTGKjOqxsV3wk9F615tYqXSodGR4zH_K5wWJHJrvkTg1KAwetCS/exec';
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function show(el, ok, title, msg) {
+  el.className = 'result ' + (ok ? 'ok' : 'ng'); el.style.display = 'block';
+  el.innerHTML = '<b>' + esc(title) + '</b>' + (msg ? '<br>' + esc(msg).replace(/\n/g, '<br>') : '');
+}
+function call(params) {
+  var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k] == null ? '' : params[k]); }).join('&');
+  return fetch(API + '?' + q, { credentials: 'omit', redirect: 'follow' }).then(function (r) { return r.json(); });
+}
+
+var qs = new URLSearchParams(location.search);
+var requireLocation = true;
+
+if (qs.get('page') === 'cancel') {
+  // ── キャンセル ──
+  $('checkin').classList.add('hidden');
+  $('cancel').classList.remove('hidden');
+  document.title = '予約のキャンセル';
+  var s = qs.get('s') || '', t = qs.get('t') || '';
+  call({ api: 'cancelinfo', s: s, t: t }).then(function (r) {
+    if (!r.ok) { $('cancelText').innerHTML = '<b>' + esc(r.title) + '</b><br>' + esc(r.message || ''); return; }
+    $('cancelText').innerHTML = '<b>' + esc(r.label) + '</b> の予約をキャンセルしますか？<br>' + esc(r.refundText);
+    $('cancelBtn').classList.remove('hidden');
+  }).catch(function () { $('cancelText').textContent = '読み込みに失敗しました。時間をおいて、もう一度開いてください。'; });
+
+  $('cancelBtn').onclick = function () {
+    var b = $('cancelBtn'); b.disabled = true; b.textContent = '処理しています…';
+    call({ api: 'cancel', s: s, t: t }).then(function (r) {
+      show($('cancelResult'), r.ok, r.title, r.message);
+      if (r.ok) b.style.display = 'none'; else { b.disabled = false; b.textContent = 'キャンセルする'; }
+    }).catch(function () { b.disabled = false; b.textContent = 'キャンセルする'; show($('cancelResult'), false, '通信に失敗しました', 'もう一度押してください。'); });
+  };
+
+} else {
+  // ── チェックイン ──
+  try { var saved = localStorage.getItem('asakatsu_email'); if (saved) $('email').value = saved; } catch (e) {}
+  call({ api: 'config' }).then(function (r) {
+    if (r.deadline) $('deadlineNote').textContent = r.deadline + ' までのチェックインで、全額返金されます。';
+    if (r.requireLocation === false) requireLocation = false;
+  }).catch(function () {});
+
+  $('btn').onclick = function () {
+    var email = $('email').value.trim();
+    if (email.indexOf('@') < 1) { show($('result'), false, 'メールアドレスを確認してください', ''); return; }
+    try { localStorage.setItem('asakatsu_email', email); } catch (e) {}
+    var btn = $('btn'); btn.disabled = true; btn.textContent = '確認しています…';
+    var done = function () { btn.disabled = false; btn.textContent = 'チェックインする'; };
+    var send = function (lat, lng, acc) {
+      call({ api: 'checkin', email: email, lat: lat, lng: lng, acc: acc })
+        .then(function (r) { done(); show($('result'), r.ok, r.title, r.message); })
+        .catch(function () { done(); show($('result'), false, '通信に失敗しました', '電波のよいところで、もう一度押してください。'); });
+    };
+    if (!requireLocation || !navigator.geolocation) { send('', '', ''); return; }
+    navigator.geolocation.getCurrentPosition(
+      function (p) { send(p.coords.latitude, p.coords.longitude, p.coords.accuracy); },
+      function (err) {
+        if (err && err.code === 1) {
+          done();
+          show($('result'), false, '位置情報が許可されていません',
+            'スマホの設定で、このブラウザ（SafariやChrome）の位置情報をオンにしてから、もう一度押してください。');
+          return;
+        }
+        send('', '', '');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+  };
+}
+</script>
+</body>
+</html>
