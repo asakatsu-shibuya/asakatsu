@@ -3,115 +3,152 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>朝活チェックイン</title>
+<title>朝活コミュニティ｜渋谷のカフェで、予約制の朝活</title>
+<meta name="description" content="渋谷のカフェに朝8:10までに集まって、それぞれ勉強や作業をする予約制の朝活。参加費500円は、時間どおりに来れば全額返金。">
+<meta property="og:title" content="朝活コミュニティ｜渋谷のカフェで、予約制の朝活">
+<meta property="og:description" content="参加費500円。8:10までにカフェでチェックインすれば全額返金。早起きを続ける仕組み。">
+<script>
+  // 以前のリンク（キャンセル・チェックイン）で来た人はチェックインページへ
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.get('page') === 'cancel' || q.has('checkin')) location.replace('./checkin.html' + location.search);
+  })();
+</script>
 <style>
-body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;margin:0;padding:20px;background:#faf6ef;color:#222}
-.card{max-width:420px;margin:0 auto;background:#fff;border-radius:18px;padding:24px;box-shadow:0 2px 14px rgba(0,0,0,.07)}
-h1{font-size:22px;margin:0 0 6px}p{line-height:1.7;font-size:15px;margin:10px 0}small{color:#777;font-size:12px;line-height:1.6}
-input{width:100%;box-sizing:border-box;font-size:16px;padding:13px;border:1px solid #ccc;border-radius:12px}
-button{width:100%;margin-top:14px;font-size:17px;padding:15px;border:0;border-radius:14px;background:#e8792b;color:#fff;font-weight:bold}
-button.gray{background:#555}
-button:disabled{opacity:.5}
-.result{margin-top:18px;padding:16px;border-radius:14px;display:none;line-height:1.7;font-size:15px}
-.ok{background:#e7f6ea}.ng{background:#fdeceb}
-.hidden{display:none}
+:root{--bg:#faf6ef;--ink:#2a2420;--sub:#6e645c;--sun:#e8792b;--sun-d:#c4621a;--card:#fff;--line:#eee5da}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75}
+a{color:var(--sun-d)}
+.wrap{max-width:640px;margin:0 auto;padding:0 20px}
+header.hero{padding:56px 0 40px;background:linear-gradient(180deg,#fde7cf 0%,var(--bg) 100%)}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--sun-d);background:#fff;border:1px solid #f3d3b4;border-radius:999px;padding:3px 12px}
+h1{font-size:32px;line-height:1.35;margin:16px 0 12px;letter-spacing:.01em}
+.lead{font-size:16px;color:var(--sub);margin:0 0 24px}
+.btn{display:block;text-align:center;text-decoration:none;font-weight:700;font-size:17px;padding:16px;border-radius:14px;background:var(--sun);color:#fff;box-shadow:0 4px 14px rgba(232,121,43,.3)}
+.btn[aria-disabled="true"]{background:#bbb;box-shadow:none;pointer-events:none}
+.btn-note{text-align:center;font-size:12px;color:var(--sub);margin-top:8px}
+section{padding:34px 0;border-top:1px solid var(--line)}
+h2{font-size:20px;margin:0 0 16px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.steps li{background:var(--card);border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;box-shadow:0 1px 8px rgba(0,0,0,.04)}
+.num{flex:0 0 32px;height:32px;border-radius:50%;background:var(--sun);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.steps b{display:block;font-size:16px}
+.steps span{font-size:14px;color:var(--sub)}
+.price{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 1px 8px rgba(0,0,0,.04)}
+.price .big{font-size:30px;font-weight:800}
+.price table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.price td{padding:9px 4px;border-top:1px solid var(--line);vertical-align:top}
+.price td:first-child{color:var(--sub);width:42%}
+.cafes{display:grid;gap:10px}
+.cafe{background:var(--card);border-radius:14px;padding:14px 16px;font-size:14px;box-shadow:0 1px 8px rgba(0,0,0,.04)}
+.cafe b{font-size:15px}
+ul.plain{padding-left:1.2em;margin:0;font-size:14px}ul.plain li{margin:6px 0}
+details{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;font-size:14px;box-shadow:0 1px 8px rgba(0,0,0,.04)}
+summary{font-weight:700;cursor:pointer;font-size:15px}
+details p{margin:10px 0 0;color:var(--sub)}
+footer{padding:30px 0 50px;text-align:center;font-size:13px;color:var(--sub)}
+footer a{color:var(--sub)}
+.cta-bottom{padding:34px 0 10px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
 
-<!-- チェックイン -->
-<div class="card" id="checkin">
-  <h1>☀️ 朝活チェックイン</h1>
-  <p>申し込みに使ったメールアドレスを入れて、ボタンを押してください。<br><small id="deadlineNote">締め切りまでのチェックインで、全額返金されます。</small></p>
-  <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
-  <button id="btn">チェックインする</button>
-  <div class="result" id="result"></div>
-  <p><small>位置情報の確認が出たら「許可」を押してください。カフェにいるかの確認だけに使い、位置そのものは保存しません。</small></p>
-</div>
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">渋谷・予約制の朝活</span>
+    <h1>早起きを、<br>続けられる仕組みに。</h1>
+    <p class="lead">朝 <b class="dl">8:10</b> までにカフェに集まって、あとはそれぞれ勉強や作業。参加費500円は、時間どおりに来れば<b>全額返金</b>されます。</p>
+    <a class="btn js-book" href="#" aria-disabled="true">準備中です</a>
+    <p class="btn-note">カード・PayPayで支払えます　／　1週間先まで予約できます</p>
+  </div>
+</header>
 
-<!-- キャンセル -->
-<div class="card hidden" id="cancel">
-  <h1>予約のキャンセル</h1>
-  <p id="cancelText">予約を確認しています…</p>
-  <button id="cancelBtn" class="gray hidden">キャンセルする</button>
-  <div class="result" id="cancelResult"></div>
-</div>
+<main class="wrap">
+  <section>
+    <h2>参加の流れ</h2>
+    <ol class="steps">
+      <li><div class="num">1</div><div><b>日にちとカフェを選んで予約</b><span>参加費500円を先にお支払いいただきます。予約の確認メールが届きます。</span></div></li>
+      <li><div class="num">2</div><div><b>当日 <span class="dl">8:10</span> までにカフェでチェックイン</b><span>確認メールのリンクを開いて、ボタンを押すだけ。位置情報でカフェにいるかを確かめます。</span></div></li>
+      <li><div class="num">3</div><div><b>参加費500円を全額返金</b><span>チェックインすると自動で返金されます。あとは好きなだけ朝の時間を使ってください。</span></div></li>
+    </ol>
+  </section>
 
-<p style="text-align:center;margin-top:18px"><small><a href="./tokushoho.html" style="color:#777">特定商取引法に基づく表記・利用ルール</a></small></p>
+  <section>
+    <h2>料金とルール</h2>
+    <div class="price">
+      <div>参加費 <span class="big">500円</span>（税込）</div>
+      <table>
+        <tr><td>時間どおりに来たら</td><td><b>全額返金</b>（<span class="dl">8:10</span> までにチェックイン）</td></tr>
+        <tr><td>遅刻・欠席したら</td><td>返金なし</td></tr>
+        <tr><td>前日までのキャンセル</td><td>前日23:59まで。決済手数料20円を引いた480円を返金</td></tr>
+        <tr><td>カフェの飲食代</td><td>各自でお支払いください</td></tr>
+        <tr><td>定員</td><td>各カフェ5名まで。満席の枠は選べません</td></tr>
+      </table>
+    </div>
+    <p style="font-size:13px;color:var(--sub)">返金の仕組みは、朝の時間を続けて確保するための「出席を後押しする仕組み」です。遅刻・欠席の参加費は運営費にあて、他の参加者への分配はしません。</p>
+  </section>
+
+  <section>
+    <h2>会場</h2>
+    <div class="cafes" id="cafes"><div class="cafe">読み込み中…</div></div>
+  </section>
+
+  <section>
+    <h2>安心して参加してもらうために</h2>
+    <ul class="plain">
+      <li>勧誘・営業（ビジネス・投資・宗教・物販など）は禁止です。</li>
+      <li>相手が望まない連絡先の聞き出しや、個別の誘いは禁止です。</li>
+      <li>違反した方は、以後の参加をお断りします。</li>
+      <li>困ったことがあれば、運営（<a href="mailto:asakatsu.shibuya@gmail.com">asakatsu.shibuya@gmail.com</a>）までご連絡ください。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>よくある質問</h2>
+    <details><summary>当日は何をするの？</summary><p>決まったプログラムはありません。<span class="dl">8:10</span> までにチェックインしたら、勉強・読書・仕事など、それぞれ自分のやりたいことに取り組みます。</p></details>
+    <details><summary>返金はいつ戻ってくる？</summary><p>チェックインした時点で自動で返金の手続きをします。お手元に戻るまでの日数は、カード会社やPayPayによって異なります（カードは数日かかることがあります）。</p></details>
+    <details><summary>位置情報は保存される？</summary><p>保存しません。チェックインのときに、カフェの近くにいるかを確かめるためだけに使います。</p></details>
+    <details><summary>寝坊したら？</summary><p>参加費500円は返金されません。その500円が、次の朝の目覚ましになります。</p></details>
+    <details><summary>一人で行っても大丈夫？</summary><p>大丈夫です。話しかけられたくない日は、黙々と作業していてもOKです。</p></details>
+  </section>
+
+  <div class="cta-bottom">
+    <a class="btn js-book" href="#" aria-disabled="true">準備中です</a>
+    <p class="btn-note">予約したら、当日はこちらから → <a href="./checkin.html">チェックインページ</a></p>
+  </div>
+</main>
+
+<footer>
+  <a href="./tokushoho.html">特定商取引法に基づく表記</a>　／　<a href="./tokushoho.html#rules">利用ルール</a>　／　<a href="./checkin.html">チェックイン</a><br>
+  お問い合わせ：<a href="mailto:asakatsu.shibuya@gmail.com">asakatsu.shibuya@gmail.com</a><br>
+  © 朝活コミュニティ
+</footer>
 
 <script>
-// Apps Script のウェブアプリのURL（…/exec）
 var API = 'https://script.google.com/macros/s/AKfycbyzxAdOhfSQ96GsCvTGKjOqxsV3wk9F615tYqXSodGR4zH_K5wWJHJrvkTg1KAwetCS/exec';
-
-function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function show(el, ok, title, msg) {
-  el.className = 'result ' + (ok ? 'ok' : 'ng'); el.style.display = 'block';
-  el.innerHTML = '<b>' + esc(title) + '</b>' + (msg ? '<br>' + esc(msg).replace(/\n/g, '<br>') : '');
-}
-function call(params) {
-  var q = Object.keys(params).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(params[k] == null ? '' : params[k]); }).join('&');
-  return fetch(API + '?' + q, { credentials: 'omit', redirect: 'follow' }).then(function (r) { return r.json(); });
-}
-
-var qs = new URLSearchParams(location.search);
-var requireLocation = true;
-
-if (qs.get('page') === 'cancel') {
-  // ── キャンセル ──
-  $('checkin').classList.add('hidden');
-  $('cancel').classList.remove('hidden');
-  document.title = '予約のキャンセル';
-  var s = qs.get('s') || '', t = qs.get('t') || '';
-  call({ api: 'cancelinfo', s: s, t: t }).then(function (r) {
-    if (!r.ok) { $('cancelText').innerHTML = '<b>' + esc(r.title) + '</b><br>' + esc(r.message || ''); return; }
-    $('cancelText').innerHTML = '<b>' + esc(r.label) + '</b> の予約をキャンセルしますか？<br>' + esc(r.refundText);
-    $('cancelBtn').classList.remove('hidden');
-  }).catch(function () { $('cancelText').textContent = '読み込みに失敗しました。時間をおいて、もう一度開いてください。'; });
-
-  $('cancelBtn').onclick = function () {
-    var b = $('cancelBtn'); b.disabled = true; b.textContent = '処理しています…';
-    call({ api: 'cancel', s: s, t: t }).then(function (r) {
-      show($('cancelResult'), r.ok, r.title, r.message);
-      if (r.ok) b.style.display = 'none'; else { b.disabled = false; b.textContent = 'キャンセルする'; }
-    }).catch(function () { b.disabled = false; b.textContent = 'キャンセルする'; show($('cancelResult'), false, '通信に失敗しました', 'もう一度押してください。'); });
-  };
-
-} else {
-  // ── チェックイン ──
-  try { var saved = localStorage.getItem('asakatsu_email'); if (saved) $('email').value = saved; } catch (e) {}
-  call({ api: 'config' }).then(function (r) {
-    if (r.deadline) $('deadlineNote').textContent = r.deadline + ' までのチェックインで、全額返金されます。';
-    if (r.requireLocation === false) requireLocation = false;
-  }).catch(function () {});
-
-  $('btn').onclick = function () {
-    var email = $('email').value.trim();
-    if (email.indexOf('@') < 1) { show($('result'), false, 'メールアドレスを確認してください', ''); return; }
-    try { localStorage.setItem('asakatsu_email', email); } catch (e) {}
-    var btn = $('btn'); btn.disabled = true; btn.textContent = '確認しています…';
-    var done = function () { btn.disabled = false; btn.textContent = 'チェックインする'; };
-    var send = function (lat, lng, acc) {
-      call({ api: 'checkin', email: email, lat: lat, lng: lng, acc: acc })
-        .then(function (r) { done(); show($('result'), r.ok, r.title, r.message); })
-        .catch(function () { done(); show($('result'), false, '通信に失敗しました', '電波のよいところで、もう一度押してください。'); });
-    };
-    if (!requireLocation || !navigator.geolocation) { send('', '', ''); return; }
-    navigator.geolocation.getCurrentPosition(
-      function (p) { send(p.coords.latitude, p.coords.longitude, p.coords.accuracy); },
-      function (err) {
-        if (err && err.code === 1) {
-          done();
-          show($('result'), false, '位置情報が許可されていません',
-            'スマホの設定で、このブラウザ（SafariやChrome）の位置情報をオンにしてから、もう一度押してください。');
-          return;
-        }
-        send('', '', '');
-      },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-  };
-}
+fetch(API + '?api=config', { credentials: 'omit', redirect: 'follow' })
+  .then(function (r) { return r.json(); })
+  .then(function (r) {
+    if (r.deadline) document.querySelectorAll('.dl').forEach(function (el) { el.textContent = r.deadline; });
+    if (r.paymentUrl && /^https:\/\/(buy|book)\.stripe\.com\//.test(r.paymentUrl)) {
+      document.querySelectorAll('.js-book').forEach(function (a) {
+        a.href = r.paymentUrl; a.removeAttribute('aria-disabled'); a.textContent = '日にちとカフェを選んで予約する';
+      });
+    }
+    var cafes = r.cafes || [];
+    document.getElementById('cafes').innerHTML = cafes.length
+      ? cafes.map(function (c) {
+          var addr = c.address || '';
+          var link = /^https?:\/\//.test(addr) ? '<a href="' + esc(addr) + '" target="_blank" rel="noopener">地図を開く</a>'
+            : (addr ? esc(addr) + '<br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.name + ' ' + addr) + '" target="_blank" rel="noopener">地図を開く</a>' : '');
+          return '<div class="cafe"><b>' + esc(c.name) + '</b><br>' + link + '</div>';
+        }).join('')
+      : '<div class="cafe">ただいま会場を準備中です。</div>';
+  })
+  .catch(function () {
+    document.getElementById('cafes').innerHTML = '<div class="cafe">会場の情報を読み込めませんでした。時間をおいて開き直してください。</div>';
+  });
 </script>
 </body>
 </html>
