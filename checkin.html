@@ -43,6 +43,12 @@ button:disabled{opacity:.5}
 <script>
 // Apps Script のウェブアプリのURL（…/exec）
 var API = 'https://script.google.com/macros/s/AKfycbyzxAdOhfSQ96GsCvTGKjOqxsV3wk9F615tYqXSodGR4zH_K5wWJHJrvkTg1KAwetCS/exec';
+// 練習用（?env=test で開いたとき）は、練習用の Apps Script を使う
+var TEST_API = 'https://script.google.com/macros/s/AKfycbyhPL8FahQuutRk9MM9GkXNuK6oM3WfKw5CPLkk0klm1Yv8nvxd_PBGKTRqk59tfjUy/exec';
+if (new URLSearchParams(location.search).get('env') === 'test') {
+  API = TEST_API;
+  document.title = '【練習用】' + document.title;
+}
 
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
